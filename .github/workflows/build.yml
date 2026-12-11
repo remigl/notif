@@ -127,8 +127,10 @@ jobs:
         if: github.event_name != 'release'
         env:
           GH_TOKEN: ${{ github.token }}
-          EMU: ${{ needs.emulator.result }}
         run: |
+          if [ ! -f report/RAPPORT-TESTS.md ]; then EMU="rapport indisponible"
+          elif grep -q "❌" report/RAPPORT-TESTS.md; then EMU="❌ $(grep -c '❌' report/RAPPORT-TESTS.md) échec(s)"
+          else EMU="✅ tous réussis"; fi
           mkdir pub
           cp out/notif-debug.apk out/notif-release.apk out/notif-shell-debug.apk out/notif-shell-release.apk out/apk-info.txt pub/
           if [ -d report/logs ]; then cp -r report/logs pub/; fi

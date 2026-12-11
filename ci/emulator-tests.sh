@@ -148,6 +148,12 @@ echo >> $R
 adb install -r out/notif-shell-debug.apk >> $OUT/logs/install.txt 2>&1 || ko "Installation de notif shell"
 adb install -r out/notif-shell-tests.apk >> $OUT/logs/install.txt 2>&1 || ko "Installation des tests de notif shell"
 sh_ pm revoke $PKG $PERM >/dev/null 2>&1
+# Le débogage sans fil exige le Wi-Fi (comme sur un vrai téléphone).
+sh_ svc wifi enable >/dev/null 2>&1
+for _ in $(seq 1 30); do
+  sh_ cmd wifi status 2>/dev/null | grep -qi "connected to" && break; sleep 2
+done
+echo "Wi-Fi : $(sh_ cmd wifi status 2>/dev/null | grep -i -m1 'connected\|disabled\|enabled')" >> $R
 awake
 LOG=$OUT/logs/shell_WirelessPairingTest.txt
 timeout 300 adb shell am instrument -w -e class com.notif.shell.WirelessPairingTest \
