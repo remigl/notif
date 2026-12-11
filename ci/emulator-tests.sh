@@ -85,13 +85,28 @@ dump_logcat avant-redemarrage
 
 # 5. Redémarrage réel
 run_test "RebootScenario#avantRedemarrage" "5. Préparation : choix OFF"
+diag() {
+  {
+    echo "### $1"
+    echo "settings = $(sh_ settings get secure immersive_mode_confirmations)"
+    echo "--- shared_prefs/notif.xml"
+    sh_ run-as $PKG cat shared_prefs/notif.xml 2>&1
+    echo "--- état du paquet"
+    sh_ dumpsys package $PKG | grep -E "stopped=|WRITE_SECURE_SETTINGS|enabled=" | head
+    echo
+  } >> $OUT/logs/diagnostic.txt
+}
+diag "après préparation"
 sh_ am start -W -n $PKG/.MainActivity >/dev/null 2>&1   # sort l'app de l'état « arrêté »
 sleep 3
 sh_ input keyevent 3
 sh_ settings delete secure immersive_mode_confirmations   # simule un réglage perdu
+diag "juste avant adb reboot"
 echo "Avant redémarrage, réglage effacé exprès : \`$(sh_ settings get secure immersive_mode_confirmations)\`" >> $R
 adb reboot
 wait_boot
+diag "après redémarrage"
+adb logcat -d > $OUT/logs/logcat-complet-apres-boot.txt 2>&1
 V=$(sh_ settings get secure immersive_mode_confirmations)
 echo "Après redémarrage : \`$V\`" >> $R
 if [ "$V" = "confirmed" ]; then ok "5. Après redémarrage, l'app a remis OFF toute seule"; else ko "5. Après redémarrage, valeur = $V"; fi
@@ -116,4 +131,7 @@ dump_logcat apres-redemarrage
 } >> $R
 
 cat $R
+echo "===== Journaux des tests en échec ====="
+grep -l -L "^OK (" $OUT/logs/*_*.txt 2>/dev/null | grep -v logcat | while read -r f; do echo "--- $f"; tail -60 "$f"; done
+cat $OUT/logs/diagnostic.txt 2>/dev/null
 exit $FAILED

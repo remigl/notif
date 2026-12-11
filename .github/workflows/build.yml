@@ -128,6 +128,7 @@ jobs:
         run: |
           mkdir pub
           cp out/notif-debug.apk out/notif-release.apk out/apk-info.txt pub/
+          if [ -d report/logs ]; then cp -r report/logs pub/; fi
           if [ -f report/RAPPORT-TESTS.md ]; then cp report/RAPPORT-TESTS.md pub/; else echo "Rapport indisponible." > pub/RAPPORT-TESTS.md; fi
           RAW="https://github.com/$GITHUB_REPOSITORY/raw/builds"
           cat > pub/README.md <<MD
