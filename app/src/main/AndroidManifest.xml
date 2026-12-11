@@ -8,7 +8,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
-        android:label="Immersif OK"
+        android:label="Bulle plein écran"
         android:allowBackup="false">
 
         <activity android:name=".MainActivity" android:exported="true">
@@ -18,7 +18,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Réapplique le réglage au démarrage, au cas où la ROM le remettrait à zéro. -->
+        <!-- Au démarrage, remet le choix de l'utilisateur si la ROM l'a perdu. -->
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

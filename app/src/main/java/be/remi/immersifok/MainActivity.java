@@ -5,15 +5,18 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.graphics.Typeface;
 import android.os.Bundle;
-import android.view.Gravity;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
-    private TextView status;
+    private Switch toggle;
+    private TextView state;
+    private LinearLayout setupBox;
+    private boolean updating;
     private String adbCmd;
 
     @Override
@@ -29,53 +32,67 @@ public class MainActivity extends Activity {
         root.setFitsSystemWindows(true);
 
         TextView title = new TextView(this);
-        title.setText("Immersif OK");
+        title.setText("Bulle plein écran");
         title.setTextSize(24);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         root.addView(title);
 
         TextView desc = new TextView(this);
-        desc.setText("Supprime la bulle « Balayez depuis le haut pour quitter le plein écran ».\n\n"
-                + "Commande exécutée :\nsettings put secure immersive_mode_confirmations confirmed");
-        desc.setPadding(0, dp(8), 0, dp(16));
+        desc.setText("La bulle « Balayez depuis le haut pour quitter le plein écran » "
+                + "qui apparaît quand une app passe en plein écran.");
+        desc.setPadding(0, dp(8), 0, dp(24));
         root.addView(desc);
 
-        status = new TextView(this);
-        status.setTextSize(16);
-        status.setPadding(0, 0, 0, dp(16));
-        root.addView(status);
-
-        Button apply = new Button(this);
-        apply.setText("Appliquer");
-        apply.setOnClickListener(v -> {
-            toast(Immersive.apply(this) ? "Réglage appliqué" : "Échec : permission manquante");
+        toggle = new Switch(this);
+        toggle.setText("Afficher la bulle");
+        toggle.setTextSize(18);
+        toggle.setPadding(0, dp(8), 0, dp(8));
+        toggle.setOnCheckedChangeListener((b, show) -> {
+            if (updating) return;
+            if (Immersive.setHidden(this, !show)) {
+                toast(show ? "Bulle activée" : "Bulle désactivée");
+            } else {
+                toast("Échec : permission manquante");
+            }
             refresh();
         });
-        root.addView(apply);
+        root.addView(toggle);
 
-        Button reset = new Button(this);
-        reset.setText("Réinitialiser (remettre la bulle)");
-        reset.setOnClickListener(v -> {
-            toast(Immersive.reset(this) ? "Réglage réinitialisé" : "Échec : permission manquante");
-            refresh();
-        });
-        root.addView(reset);
+        state = new TextView(this);
+        state.setPadding(0, dp(4), 0, dp(24));
+        root.addView(state);
+
+        // Bloc affiché seulement tant que la permission n'est pas accordée.
+        setupBox = new LinearLayout(this);
+        setupBox.setOrientation(LinearLayout.VERTICAL);
+
+        TextView setupTitle = new TextView(this);
+        setupTitle.setText("Une étape avant de pouvoir choisir");
+        setupTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        setupTitle.setTextSize(16);
+        setupBox.addView(setupTitle);
+
+        TextView setup = new TextView(this);
+        setup.setText("Android exige une autorisation spéciale pour modifier ce réglage. "
+                + "Elle se donne une seule fois depuis un ordinateur, téléphone branché en débogage USB :\n\n"
+                + adbCmd + "\n\nPuis reviens dans l'app.");
+        setup.setTextIsSelectable(true);
+        setup.setPadding(0, dp(8), 0, dp(8));
+        setupBox.addView(setup);
 
         Button copy = new Button(this);
-        copy.setText("Copier la commande adb");
+        copy.setText("Copier la commande");
         copy.setOnClickListener(v -> {
-            ClipboardManager cm = getSystemService(ClipboardManager.class);
-            cm.setPrimaryClip(ClipData.newPlainText("adb", adbCmd));
+            getSystemService(ClipboardManager.class)
+                    .setPrimaryClip(ClipData.newPlainText("adb", adbCmd));
             toast("Commande copiée");
         });
-        root.addView(copy);
+        setupBox.addView(copy);
+        root.addView(setupBox);
 
         ScrollView sv = new ScrollView(this);
         sv.addView(root);
         setContentView(sv);
-
-        // Applique automatiquement à l'ouverture si la permission est là.
-        if (Immersive.hasPermission(this)) Immersive.apply(this);
     }
 
     @Override
@@ -86,17 +103,15 @@ public class MainActivity extends Activity {
 
     private void refresh() {
         boolean perm = Immersive.hasPermission(this);
-        String val = Immersive.current(this);
-        StringBuilder sb = new StringBuilder();
-        sb.append("Permission WRITE_SECURE_SETTINGS : ").append(perm ? "✅ accordée" : "❌ manquante");
-        sb.append("\nValeur actuelle : ").append(val == null ? "(vide)" : val);
-        if (!perm) {
-            sb.append("\n\nÀ faire une seule fois depuis un PC, téléphone branché en débogage USB :\n")
-              .append(adbCmd);
-        }
-        status.setText(sb);
-        status.setTextIsSelectable(true);
-        status.setGravity(Gravity.START);
+        boolean hidden = Immersive.isHidden(this);
+        updating = true;
+        toggle.setChecked(!hidden);
+        toggle.setEnabled(perm);
+        updating = false;
+        state.setText(hidden
+                ? "La bulle ne s'affiche plus."
+                : "La bulle s'affiche normalement (réglage d'origine).");
+        setupBox.setVisibility(perm ? android.view.View.GONE : android.view.View.VISIBLE);
     }
 
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }

@@ -1,26 +1,25 @@
-# Immersif OK
+# Bulle plein écran
 
-Petite app Android (Java, sans dépendance) qui fait l'équivalent de :
+Petite app Android (Java, sans dépendance) avec un interrupteur pour afficher
+ou masquer la bulle « Balayez depuis le haut pour quitter le plein écran ».
 
-    settings put secure immersive_mode_confirmations confirmed
+- Interrupteur **désactivé** → `settings put secure immersive_mode_confirmations confirmed`
+- Interrupteur **activé** → le réglage est effacé (comportement d'origine d'Android)
 
-→ supprime la bulle « Balayez depuis le haut pour quitter le plein écran ».
-Elle applique le réglage à l'ouverture et au redémarrage du téléphone.
+Le choix est mémorisé et réappliqué au redémarrage si la ROM l'a perdu.
+L'app ne change rien tant que tu n'as pas touché l'interrupteur.
 
-## Compiler
+## Récupérer l'APK
 
-- **GitHub** : pousse ce dossier dans un dépôt, l'onglet *Actions* compile et
-  l'APK se télécharge dans l'artefact `ImmersifOK-apk`.
-- **En local** (Android Studio ou SDK installé) : `gradlew assembleDebug`
-  → `app/build/outputs/apk/debug/app-debug.apk`
+Onglet *Actions* du dépôt → dernière compilation → artefact `ImmersifOK-apk`.
+En local : `gradlew assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk`
 
-## Permission (une seule fois)
+## Autorisation (une seule fois)
 
-Android ne laisse aucune app écrire dans `Settings.Secure` sans cette
-permission, qui ne s'accorde que par adb :
+Android ne laisse aucune app modifier ce réglage sans l'autorisation
+`WRITE_SECURE_SETTINGS`, qui ne s'accorde que par adb :
 
     adb install app-debug.apk
     adb shell pm grant be.remi.immersifok android.permission.WRITE_SECURE_SETTINGS
 
-Ensuite, ouvre l'app : le réglage est appliqué. La permission reste
-accordée tant que l'app n'est pas désinstallée.
+L'autorisation reste valable tant que l'app n'est pas désinstallée.
