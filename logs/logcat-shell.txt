@@ -1,0 +1,19 @@
+--------- beginning of main
+12-11 15:40:17.473  3160  3175 I ShellTest: adb_wifi_enabled = 0
+12-11 15:40:41.838  3160  3175 I ShellTest: Fenêtre d'autorisation : « Allow »
+12-11 15:40:44.672  3160  3175 I ShellTest: Débogage sans fil activé (adb_wifi_enabled = 1)
+12-11 15:40:44.783  3160  3175 I ShellTest: Débogage sans fil actif sur 10.0.2.16:37733
+12-11 15:40:46.690  3160  3175 I ShellTest: Fenêtre d'appairage : code à 6 chiffres, port 38039
+12-11 15:40:46.691  3160  3175 I notif-shell: Appairage sur 127.0.0.1:38039…
+12-11 15:40:47.043  3160  3175 I ShellTest: Appairage réussi en 353 ms
+12-11 15:40:47.082  3160  3395 I notif-shell: Connexion sur 127.0.0.1:37733…
+12-11 15:40:47.587  3160  3175 I notif-shell: Exécution : id
+12-11 15:40:47.607  3160  3175 I ShellTest: adb shell id -> uid=2000(shell) gid=2000(shell) groups=2000(shell),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs) context=u:r:shell:s0 (code 0)
+12-11 15:40:47.608  3160  3175 I notif-shell: Exécution : ls /dossier-inexistant
+12-11 15:40:47.623  3160  3175 I ShellTest: commande en erreur -> code 1
+12-11 15:40:47.624  3160  3175 I notif-shell: Exécution : pm revoke com.notif.app android.permission.WRITE_SECURE_SETTINGS
+12-11 15:40:47.648  3160  3175 I notif-shell: Exécution : pm grant com.notif.app android.permission.WRITE_SECURE_SETTINGS
+12-11 15:40:47.748  3160  3175 I ShellTest: pm grant WRITE_SECURE_SETTINGS pour notif : accordée et vérifiée
+12-11 15:40:47.754  3160  3395 I notif-shell: Connexion automatique (mDNS)…
+12-11 15:40:47.876  3160  3175 I notif-shell: Exécution : echo mdns-ok
+12-11 15:40:47.885  3160  3175 I ShellTest: Connexion automatique (mDNS) : mdns-ok

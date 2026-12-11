@@ -1,0 +1,8 @@
+
+com.notif.shell.WirelessPairingTest:.
+
+Time: 33.897
+
+OK (1 test)
+
+

@@ -1,0 +1,12 @@
+--------- beginning of main
+12-11 15:35:55.717  3658  3658 I notif   : Démarrage : choix=null autorisation=false valeur= -> inchangé
+12-11 15:35:56.019  3658  3693 I NotifTest: sans autorisation : valeur inchangée (null)
+12-11 15:36:00.743  3911  3944 I NotifTest: lecture OK
+12-11 15:36:03.862  3999  4054 I NotifTest: OFF -> confirmed
+12-11 15:36:06.356  4127  4148 I NotifTest: ON (origine absente) -> null
+12-11 15:36:08.080  4209  4223 I NotifTest: ON (origine com.exemple.video) -> com.exemple.video
+12-11 15:36:13.821  4485  4500 I notif   : Démarrage : choix=false autorisation=true valeur=null -> remis à OFF
+12-11 15:36:16.402  4584  4630 I notif   : Démarrage : choix=true autorisation=true valeur=confirmed -> inchangé
+12-11 15:36:37.192  4751  4911 I NotifTest: écran de test absent (essai 1), nouvel essai
+12-11 15:36:45.663  4751  4911 I NotifTest: ON  (valeur=null) : message visible = true
+12-11 15:36:58.633  4751  4911 I NotifTest: OFF (valeur=confirmed) : message visible = false

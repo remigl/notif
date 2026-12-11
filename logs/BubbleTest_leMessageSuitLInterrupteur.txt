@@ -1,0 +1,8 @@
+
+com.notif.app.BubbleTest:.
+
+Time: 39.176
+
+OK (1 test)
+
+

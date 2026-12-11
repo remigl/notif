@@ -1,0 +1,4 @@
+--------- beginning of main
+12-11 15:38:16.419  2602  2743 I NotifTest: après redémarrage : valeur = confirmed, choix = false
+12-11 15:38:36.330  2865  2964 I NotifTest: écran de test absent (essai 1), nouvel essai
+12-11 15:38:51.838  2865  2964 I NotifTest: après redémarrage, OFF (valeur=confirmed) : message visible = false

@@ -1,0 +1,52 @@
+### après préparation
+settings = confirmed
+--- shared_prefs/notif.xml
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="message_allowed" value="false" />
+    <boolean name="has_original" value="true" />
+</map>
+--- état du paquet
+      android.permission.WRITE_SECURE_SETTINGS
+      android.permission.WRITE_SECURE_SETTINGS: granted=true
+    User 0: ceDataInode=360556 deDataInode=57713 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false quarantined=false
+
+### avant redémarrage 1
+settings = confirmed
+--- shared_prefs/notif.xml
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="message_allowed" value="false" />
+    <boolean name="has_original" value="true" />
+</map>
+--- état du paquet
+      android.permission.WRITE_SECURE_SETTINGS
+      android.permission.WRITE_SECURE_SETTINGS: granted=true
+    User 0: ceDataInode=360556 deDataInode=57713 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false quarantined=false
+
+### après redémarrage 1
+settings = confirmed
+--- shared_prefs/notif.xml
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="message_allowed" value="false" />
+    <boolean name="has_original" value="true" />
+</map>
+--- état du paquet
+      android.permission.WRITE_SECURE_SETTINGS
+      android.permission.WRITE_SECURE_SETTINGS: granted=true
+    User 0: ceDataInode=360556 deDataInode=57713 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false quarantined=false
+
+### après redémarrage 2
+settings = confirmed
+--- shared_prefs/notif.xml
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="message_allowed" value="false" />
+    <boolean name="has_original" value="true" />
+</map>
+--- état du paquet
+      android.permission.WRITE_SECURE_SETTINGS
+      android.permission.WRITE_SECURE_SETTINGS: granted=true
+    User 0: ceDataInode=360556 deDataInode=57713 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false quarantined=false
+

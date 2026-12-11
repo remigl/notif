@@ -1,0 +1,8 @@
+
+com.notif.app.ImmersiveSettingTest:.
+
+Time: 0.481
+
+OK (1 test)
+
+
