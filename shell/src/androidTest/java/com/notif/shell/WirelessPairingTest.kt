@@ -51,7 +51,20 @@ class WirelessPairingTest {
         UiScrollable(UiSelector().scrollable(true)).scrollTextIntoView("Wireless debugging")
         device.findObject(By.text("Wireless debugging")).click()
         assertTrue("Écran Débogage sans fil non ouvert",
-            device.wait(Until.hasObject(By.textContains("Pair device with pairing code")), 10_000))
+            device.wait(Until.hasObject(By.text("Use wireless debugging")), 10_000))
+
+        // Comme l'utilisateur : activer l'interrupteur puis « Autoriser » sur ce réseau.
+        if (!device.wait(Until.hasObject(By.textContains("Pair device with pairing code")), 2_000)) {
+            device.findObject(By.text("Use wireless debugging")).click()
+            val allow = device.wait(Until.findObject(By.res("android", "button1")), 10_000)
+                ?: device.wait(Until.findObject(By.text("Allow")), 2_000)
+            assertNotNull("Fenêtre « Autoriser le débogage sans fil » absente", allow)
+            report("Fenêtre d'autorisation : « ${allow.text} »")
+            allow.click()
+        }
+        assertTrue("Débogage sans fil non activé",
+            device.wait(Until.hasObject(By.textContains("Pair device with pairing code")), 15_000))
+        report("Débogage sans fil activé (adb_wifi_enabled = ${shell("settings get global adb_wifi_enabled")})")
     }
 
     @Test fun appairerConnecterAutoriserNotif() {
