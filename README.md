@@ -29,6 +29,25 @@ Le rapport des tests automatiques est dans
 
 ## Autorisation unique (obligatoire)
 
+### Sans ordinateur : notif shell
+
+La deuxième app du dépôt, **notif shell** (`com.notif.shell`, dossier `shell/`), remplace LADB :
+elle utilise le *débogage sans fil* du téléphone (Android 11+, Wi-Fi requis) pour lancer
+elle-même la commande adb.
+
+1. Installe [notif-shell-release.apk](https://github.com/remigl/notif/raw/builds/notif-shell-release.apk).
+2. Active les *Options de développement* puis *Débogage sans fil* (bouton dans l'app).
+3. **Appairer** (une seule fois) : touche « Appairer », puis dans les Paramètres
+   « Associer l'appareil avec un code d'association ». Une notification apparaît :
+   déroule-la, « Saisir le code », tape les 6 chiffres. (Ou à la main en écran partagé : port + code.)
+4. Touche **Autoriser notif**. L'app vérifie que l'autorisation est réellement accordée.
+5. Coupe le débogage sans fil. Tu peux désinstaller notif shell : l'autorisation de notif reste.
+
+notif shell contient aussi un petit terminal `adb shell` (sortie + code de sortie).
+Tout se passe en local (127.0.0.1). Bibliothèque ADB : [libadb-android](https://github.com/MuntashirAkon/libadb-android).
+
+### Avec un ordinateur
+
 Le réglage est dans `Settings.Secure`. Android ne laisse **aucune** app ordinaire y écrire :
 il faut la permission `WRITE_SECURE_SETTINGS`, que l'app ne peut pas obtenir seule ni
 demander par une fenêtre. Elle s'accorde une fois par adb :
@@ -51,6 +70,7 @@ demander par une fenêtre. Elle s'accorde une fois par adb :
 - Remets d'abord l'interrupteur sur **ON** si tu veux retrouver le réglage d'origine.
 - Puis, au choix :
   - désinstaller notif (retire l'autorisation), ou
+  - notif shell → « Retirer », ou
   - `adb shell pm revoke com.notif.app android.permission.WRITE_SECURE_SETTINGS`
 - Pour remettre le réglage d'origine sans l'app : `adb shell settings delete secure immersive_mode_confirmations`
 
