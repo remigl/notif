@@ -2,7 +2,12 @@ name: Build APK
 
 on:
   push:
+    branches: ["**"]
+    tags: ["v*"]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -15,7 +20,17 @@ jobs:
           java-version: 17
       - name: Compiler l'APK
         run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - name: Renommer l'APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk "BullePleinEcran-${GITHUB_REF_NAME//\//-}.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: ImmersifOK-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: BullePleinEcran-*.apk
+      - name: Publier la release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" BullePleinEcran-*.apk \
+            --title "Bulle plein écran $GITHUB_REF_NAME" \
+            --notes-file .github/release-notes.md
