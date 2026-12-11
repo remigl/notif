@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# Tests sur émulateur Android 15, y compris un vrai redémarrage.
+# Produit report/RAPPORT-TESTS.md et report/logs/.
+set -u
+PKG=com.notif.app
+RUNNER=$PKG.test/androidx.test.runner.AndroidJUnitRunner
+PERM=android.permission.WRITE_SECURE_SETTINGS
+OUT=report; mkdir -p $OUT/logs
+R=$OUT/RAPPORT-TESTS.md
+FAILED=0
+
+ok()   { echo "- ✅ $1" >> $R; }
+ko()   { echo "- ❌ $1" >> $R; FAILED=1; }
+skip() { echo "- ⚠️ $1" >> $R; }
+sh_()  { adb shell "$@" | tr -d '\r'; }
+
+wait_boot() {
+  adb wait-for-device
+  for _ in $(seq 1 120); do
+    [ "$(sh_ getprop sys.boot_completed)" = "1" ] && break; sleep 3
+  done
+  sleep 20   # laisse SystemUI et les receivers BOOT_COMPLETED finir
+  sh_ input keyevent 82 >/dev/null 2>&1   # déverrouille (pas de code sur l'émulateur)
+  sh_ wm dismiss-keyguard >/dev/null 2>&1
+}
+
+# $1 = Classe#méthode, $2 = description
+run_test() {
+  local log=$OUT/logs/$(echo "$1" | tr '#' '_').txt
+  adb shell am instrument -w -e class "$PKG.$1" $RUNNER > "$log" 2>&1
+  tr -d '\r' < "$log" > "$log.tmp" && mv "$log.tmp" "$log"
+  if grep -q "^OK (" "$log"; then
+    if adb logcat -d -s NotifTest:I 2>/dev/null | grep -q "IGNORÉ ${1%%#*}"; then skip "$2 — ignoré (voir journal)"; else ok "$2"; fi
+  else
+    ko "$2 — voir logs/$(basename "$log")"
+  fi
+}
+
+dump_logcat() { adb logcat -d -s NotifTest:I notif:I > "$OUT/logs/logcat-$1.txt" 2>&1; }
+
+wait_boot
+{
+  echo "# Rapport de tests — notif"
+  echo
+  echo "Appareil : émulateur $(sh_ getprop ro.product.model), Android $(sh_ getprop ro.build.version.release) (API $(sh_ getprop ro.build.version.sdk))"
+  echo "Build : $(sh_ getprop ro.build.fingerprint)"
+  echo "Commit : ${GITHUB_SHA:-local}"
+  echo
+  echo "**Ce n'est pas un Samsung** : ces tests valident Android 15 « pur » (AOSP), pas One UI 7."
+  echo
+  echo "## Résultats"
+  echo
+} > $R
+
+adb install -r out/notif-debug.apk > $OUT/logs/install.txt 2>&1 || ko "Installation de l'APK debug"
+adb install -r out/notif-tests.apk >> $OUT/logs/install.txt 2>&1 || ko "Installation de l'APK de test"
+adb logcat -c
+echo "Valeur initiale sur l'émulateur : \`$(sh_ settings get secure immersive_mode_confirmations)\`" >> $R
+echo >> $R
+
+# 0. Sans autorisation (révoquer tue le processus de l'app : on le fait ici, hors test)
+sh_ pm revoke $PKG $PERM >/dev/null 2>&1
+run_test "NoPermissionTest" "Sans autorisation : l'app refuse proprement et ne change rien"
+
+# Autorisation unique, comme sur le téléphone
+sh_ pm grant $PKG $PERM
+if sh_ dumpsys package $PKG | grep -q "$PERM: granted=true"; then ok "Commande adb d'autorisation acceptée"; else ko "Commande adb d'autorisation"; fi
+
+# 1-4 + persistance
+for t in permissionAccordee:"Autorisation vue par l'app" \
+         lectureDuParametre:"1. Lecture du paramètre" \
+         offEcritConfirmed:"2-3. OFF écrit et relit 'confirmed'" \
+         onRestaureValeurAbsente:"4. ON restaure un réglage d'origine absent" \
+         onRestaureValeurExacte:"4. ON restaure exactement une valeur d'origine" \
+         origineDejaConfirmedDonneVraimentOn:"ON fonctionne même si l'origine était déjà 'confirmed'" \
+         valeurOriginaleConserveeEntreDeuxLancements:"Valeur d'origine conservée après relance de l'app" \
+         receiverDemarrageRemetOff:"Receiver de démarrage : remet OFF si le réglage est perdu" \
+         receiverDemarrageNeForcePasOn:"Receiver de démarrage : ne touche pas au choix ON"; do
+  run_test "ImmersiveSettingTest#${t%%:*}" "${t#*:}"
+done
+
+# Test visuel : le message apparaît-il vraiment ?
+run_test "BubbleTest#leMessageSuitLInterrupteur" "Message à l'écran : visible en ON, absent en OFF"
+dump_logcat avant-redemarrage
+
+# 5. Redémarrage réel
+run_test "RebootScenario#avantRedemarrage" "5. Préparation : choix OFF"
+sh_ am start -W -n $PKG/.MainActivity >/dev/null 2>&1   # sort l'app de l'état « arrêté »
+sleep 3
+sh_ input keyevent 3
+sh_ settings delete secure immersive_mode_confirmations   # simule un réglage perdu
+echo "Avant redémarrage, réglage effacé exprès : \`$(sh_ settings get secure immersive_mode_confirmations)\`" >> $R
+adb reboot
+wait_boot
+V=$(sh_ settings get secure immersive_mode_confirmations)
+echo "Après redémarrage : \`$V\`" >> $R
+if [ "$V" = "confirmed" ]; then ok "5. Après redémarrage, l'app a remis OFF toute seule"; else ko "5. Après redémarrage, valeur = $V"; fi
+adb logcat -d -s notif:I > $OUT/logs/logcat-boot.txt 2>&1
+run_test "RebootScenario#apresRedemarrage" "5. Choix toujours enregistré après redémarrage"
+run_test "BubbleTest#apresRedemarragePasDeMessage" "5. Après redémarrage, plein écran sans message"
+dump_logcat apres-redemarrage
+
+{
+  echo
+  echo "## Observations détaillées"
+  echo
+  echo '```'
+  cat $OUT/logs/logcat-avant-redemarrage.txt $OUT/logs/logcat-boot.txt $OUT/logs/logcat-apres-redemarrage.txt 2>/dev/null \
+    | grep -E "NotifTest|notif" | sed -E 's/^.*(NotifTest|notif) *: //'
+  echo '```'
+  echo
+  echo "## Non testé ici"
+  echo
+  echo "- Samsung Galaxy A56 / One UI 7 : aucun appareil Samsung disponible dans la CI."
+  echo "- Une vraie vidéo (YouTube, lecteur) : remplacée par une activité qui passe en plein écran de la même façon."
+} >> $R
+
+cat $R
+exit $FAILED

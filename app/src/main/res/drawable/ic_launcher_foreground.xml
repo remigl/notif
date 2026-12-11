@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Écran plein cadre barré d'un interrupteur : 108x108, zone sûre 66dp au centre -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- coins « plein écran » -->
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M36,46 L36,36 L46,36 M62,36 L72,36 L72,46 M72,62 L72,72 L62,72 M46,72 L36,72 L36,62" />
+    <!-- interrupteur -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M45,49 h18 a5,5 0 0 1 0,10 h-18 a5,5 0 0 1 0,-10 z" />
+    <path android:fillColor="#1F6F5C"
+        android:pathData="M63,54 m-3.2,0 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" />
+</vector>

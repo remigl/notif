@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">notif</string>
+    <string name="subtitle">Message d\'aide du plein écran</string>
+    <string name="toggle_description">Afficher le message du plein écran</string>
+
+    <string name="state_on">ON</string>
+    <string name="state_off">OFF</string>
+    <string name="state_on_desc">Le message s\'affiche quand une vidéo passe en plein écran.</string>
+    <string name="state_off_desc">Le message ne s\'affiche plus.</string>
+    <string name="system_value">immersive_mode_confirmations = %1$s</string>
+    <string name="value_absent">(absente)</string>
+
+    <string name="permission_title">Autorisation à donner une fois</string>
+    <string name="permission_body">Android interdit à une app de modifier ce réglage sans l\'autorisation WRITE_SECURE_SETTINGS, et l\'app ne peut pas se la donner elle-même. Exécute cette commande une seule fois depuis un ordinateur (débogage USB activé), puis reviens ici. Tu pourras ensuite couper le débogage.</string>
+    <string name="adb_command">adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS</string>
+    <string name="copy_command">Copier</string>
+    <string name="recheck">Vérifier</string>
+    <string name="copied">Commande copiée</string>
+    <string name="permission_ok">Autorisation accordée</string>
+    <string name="permission_still_missing">Autorisation toujours absente</string>
+
+    <string name="done_on">Message autorisé</string>
+    <string name="done_off">Message bloqué</string>
+    <string name="error_permission">Impossible : autorisation manquante</string>
+    <string name="error_not_applied">Le système n\'a pas pris le changement (valeur : %1$s)</string>
+    <string name="error_generic">Erreur : %1$s</string>
+
+    <string name="help">ON : réglage d\'origine, Android affiche le message « balayez pour quitter le plein écran ».\nOFF : la valeur « confirmed » est écrite et le message n\'apparaît plus.\nLe choix est conservé après fermeture et redémarrage. Aucune connexion Internet, aucun compte.</string>
+</resources>
