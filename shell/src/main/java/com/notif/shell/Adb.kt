@@ -3,7 +3,13 @@ package com.notif.shell
 import android.content.Context
 import android.content.pm.PackageManager
 import io.github.muntashirakon.adb.AdbPairingRequiredException
+import android.util.Log
 import java.io.IOException
+import java.util.concurrent.Callable
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 /** Opérations haut niveau. Toutes bloquantes : à appeler hors du thread principal. */
 object Adb {
@@ -14,6 +20,23 @@ object Adb {
     const val REVOKE = "pm revoke $NOTIF_PKG $PERMISSION"
 
     private const val PREFS = "shell"
+    private const val TAG = "notif-shell"
+    private val pool = Executors.newCachedThreadPool()
+
+    /** Aucune opération réseau ne doit pouvoir bloquer l'app indéfiniment. */
+    private fun <T> limited(ctx: Context, seconds: Long, what: String, block: () -> T): T {
+        val f = pool.submit(Callable(block))
+        try {
+            return f.get(seconds, TimeUnit.SECONDS)
+        } catch (e: TimeoutException) {
+            f.cancel(true)
+            disconnect(ctx)
+            Log.w(TAG, "$what : délai dépassé ($seconds s)")
+            throw IOException("$what : pas de réponse après $seconds s")
+        } catch (e: ExecutionException) {
+            throw e.cause ?: e
+        }
+    }
 
     fun isPaired(ctx: Context) = prefs(ctx).getBoolean("paired", false)
 
@@ -22,9 +45,11 @@ object Adb {
         val clean = code.filter { it.isDigit() }
         require(clean.length == 6) { "Le code d'appairage doit faire 6 chiffres" }
         try {
-            AdbManager.get(ctx).pair(host, port, clean)
+            Log.i(TAG, "Appairage sur $host:$port…")
+            limited(ctx, 30, "Appairage") { AdbManager.get(ctx).pair(host, port, clean) }
         } catch (e: Exception) {
-            throw IOException("Appairage refusé (code ou port incorrect, ou fenêtre d'appairage fermée)", e)
+            Log.w(TAG, "Appairage échoué", e)
+            throw IOException("Appairage refusé (code ou port incorrect, ou fenêtre d'appairage fermée) : ${e.message}", e)
         }
         prefs(ctx).edit().putBoolean("paired", true).apply()
     }
@@ -33,9 +58,12 @@ object Adb {
      * Se connecte au débogage sans fil. Sans port, le port est trouvé automatiquement (mDNS),
      * comme le fait « adb connect » sur un ordinateur.
      */
-    fun connect(ctx: Context, port: Int? = null) {
+    fun connect(ctx: Context, port: Int? = null) = limited(ctx, 30, "Connexion") { connectNow(ctx, port) }
+
+    private fun connectNow(ctx: Context, port: Int?) {
         val m = AdbManager.get(ctx)
         if (m.isConnected) return
+        Log.i(TAG, "Connexion ${port?.let { "sur $LOCALHOST:$it" } ?: "automatique (mDNS)"}…")
         val ok = try {
             if (port != null) m.connect(LOCALHOST, port) else m.connectTls(ctx, 10_000)
         } catch (e: AdbPairingRequiredException) {
@@ -49,10 +77,13 @@ object Adb {
     }
 
     /** Exécute une commande comme « adb shell » et renvoie sa sortie. */
-    fun exec(ctx: Context, command: String, port: Int? = null): String {
+    fun exec(ctx: Context, command: String, port: Int? = null, timeoutSeconds: Long = 60): String {
         connect(ctx, port)
-        return AdbManager.get(ctx).openStream("shell:$command").use { stream ->
-            stream.openInputStream().bufferedReader().readText()
+        Log.i(TAG, "Exécution : $command")
+        return limited(ctx, timeoutSeconds, "Commande") {
+            AdbManager.get(ctx).openStream("shell:$command").use { stream ->
+                stream.openInputStream().bufferedReader().readText()
+            }
         }
     }
 

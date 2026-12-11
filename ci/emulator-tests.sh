@@ -35,7 +35,7 @@ awake() {
 # $1 = Classe#méthode, $2 = description
 run_test() {
   local log=$OUT/logs/$(echo "$1" | tr '#' '_').txt
-  adb shell am instrument -w -e class "$PKG.$1" $RUNNER > "$log" 2>&1
+  timeout 300 adb shell am instrument -w -e class "$PKG.$1" $RUNNER > "$log" 2>&1
   tr -d '\r' < "$log" > "$log.tmp" && mv "$log.tmp" "$log"
   if grep -q "^OK (" "$log"; then
     if adb logcat -d -s NotifTest:I 2>/dev/null | grep -q "IGNORÉ ${1%%#*}"; then skip "$2 — ignoré (voir journal)"; else ok "$2"; fi
@@ -150,7 +150,7 @@ adb install -r out/notif-shell-tests.apk >> $OUT/logs/install.txt 2>&1 || ko "In
 sh_ pm revoke $PKG $PERM >/dev/null 2>&1
 awake
 LOG=$OUT/logs/shell_WirelessPairingTest.txt
-adb shell am instrument -w -e class com.notif.shell.WirelessPairingTest \
+timeout 300 adb shell am instrument -w -e class com.notif.shell.WirelessPairingTest \
   com.notif.shell.test/androidx.test.runner.AndroidJUnitRunner 2>&1 | tr -d '\r' > $LOG
 if grep -q "^OK (" $LOG; then
   ok "Appairage avec le code des Paramètres, connexion, pm grant pour notif, vérification"
