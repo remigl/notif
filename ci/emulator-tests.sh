@@ -141,6 +141,30 @@ if [ "$V" = "confirmed" ]; then ok "5. Réglage perdu : remis à OFF par l'app ~
 else ko "5. Réglage perdu : pas remis après 3 min (valeur = $V)"; fi
 
 
+# ===== notif shell : appairage sans fil et autorisation sans ordinateur =====
+echo >> $R
+echo "## notif shell (appairage sans fil, sans ordinateur)" >> $R
+echo >> $R
+adb install -r out/notif-shell-debug.apk >> $OUT/logs/install.txt 2>&1 || ko "Installation de notif shell"
+adb install -r out/notif-shell-tests.apk >> $OUT/logs/install.txt 2>&1 || ko "Installation des tests de notif shell"
+sh_ pm revoke $PKG $PERM >/dev/null 2>&1
+awake
+LOG=$OUT/logs/shell_WirelessPairingTest.txt
+adb shell am instrument -w -e class com.notif.shell.WirelessPairingTest \
+  com.notif.shell.test/androidx.test.runner.AndroidJUnitRunner 2>&1 | tr -d '\r' > $LOG
+if grep -q "^OK (" $LOG; then
+  ok "Appairage avec le code des Paramètres, connexion, pm grant pour notif, vérification"
+else
+  ko "Parcours notif shell — voir logs/shell_WirelessPairingTest.txt et logs/shell-echec.png"
+  sh_ screencap -p /sdcard/shell-echec.png; adb pull /sdcard/shell-echec.png $OUT/logs/ >/dev/null 2>&1
+  sh_ uiautomator dump /sdcard/shell-echec.xml >/dev/null 2>&1; adb pull /sdcard/shell-echec.xml $OUT/logs/ >/dev/null 2>&1
+fi
+if sh_ dumpsys package $PKG | grep -q "$PERM: granted=true"; then ok "notif a bien l'autorisation après notif shell"; else ko "notif n'a pas l'autorisation après notif shell"; fi
+adb logcat -d -s ShellTest:I notif-shell:I > $OUT/logs/logcat-shell.txt 2>&1
+echo '```' >> $R
+sed -E 's/^.*(ShellTest|notif-shell) *: //' $OUT/logs/logcat-shell.txt | grep -v "^-----" >> $R
+echo '```' >> $R
+
 {
   echo
   echo "## Observations détaillées"

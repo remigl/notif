@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">notif shell</string>
+    <string name="subtitle">Lance des commandes adb depuis le téléphone, sans ordinateur.</string>
+
+    <string name="step1_title">1. Débogage sans fil</string>
+    <string name="step1_body">Active les Options de développement (Paramètres → À propos du téléphone → Informations sur le logiciel → touche 7 fois « Numéro de version »), puis « Débogage sans fil ». Le téléphone doit être connecté à un Wi-Fi.</string>
+    <string name="wifi_ok">✅ Wi-Fi connecté</string>
+    <string name="wifi_missing">❌ Pas de Wi-Fi : le débogage sans fil en a besoin</string>
+    <string name="open_dev_settings">Ouvrir les options de développement</string>
+    <string name="dev_options_missing">Options de développement désactivées : active-les d\'abord</string>
+
+    <string name="step2_title">2. Appairer (une seule fois)</string>
+    <string name="step2_body">Touche « Appairer », puis dans les Paramètres : Débogage sans fil → « Associer l\'appareil avec un code d\'association ». Une notification apparaît : déroule-la et tape le code à 6 chiffres, sans quitter les Paramètres.</string>
+    <string name="pair_state_done">✅ Appairé</string>
+    <string name="pair_state_todo">À faire</string>
+    <string name="start_pairing">Appairer</string>
+    <string name="manual_pair_hint">Ou à la main, en écran partagé : le port et le code affichés par la fenêtre d\'association.</string>
+    <string name="port_hint">Port</string>
+    <string name="code_hint">Code</string>
+    <string name="pair">OK</string>
+    <string name="port_invalid">Port invalide</string>
+    <string name="pair_ok">Appairage réussi</string>
+    <string name="pairing_started">Appairage lancé : ouvre « Associer avec un code » puis utilise la notification</string>
+
+    <string name="step3_title">3. Autoriser notif</string>
+    <string name="step3_body">Exécute : adb shell pm grant com.notif.app android.permission.WRITE_SECURE_SETTINGS. Le débogage sans fil doit être activé à ce moment-là.</string>
+    <string name="notif_missing">❌ L\'app notif n\'est pas installée</string>
+    <string name="notif_granted">✅ notif a l\'autorisation</string>
+    <string name="notif_not_granted">notif n\'a pas encore l\'autorisation</string>
+    <string name="grant_notif">Autoriser notif</string>
+    <string name="revoke_notif">Retirer</string>
+    <string name="grant_ok">✅ Autorisation accordée et vérifiée. Tu peux couper le débogage sans fil.</string>
+    <string name="revoke_ok">✅ Autorisation retirée et vérifiée.</string>
+
+    <string name="terminal_title">Terminal adb shell</string>
+    <string name="command_hint">commande</string>
+    <string name="run">Lancer</string>
+    <string name="no_output">(aucune sortie)</string>
+    <string name="error_prefix">Erreur :</string>
+    <string name="copy">Copier</string>
+    <string name="copied">Copié</string>
+
+    <string name="footer">Tout se passe sur le téléphone (127.0.0.1) : rien n\'est envoyé sur Internet. Une fois l\'autorisation donnée, coupe le débogage sans fil ; notif continue de fonctionner.</string>
+
+    <string name="pair_channel">Appairage du débogage sans fil</string>
+    <string name="pair_notif_searching">Recherche du service d\'appairage…</string>
+    <string name="pair_notif_searching_text">Dans Débogage sans fil, touche « Associer l\'appareil avec un code d\'association ».</string>
+    <string name="pair_notif_ready">Service d\'appairage trouvé</string>
+    <string name="pair_notif_ready_text">Touche « Saisir le code » et tape les 6 chiffres affichés.</string>
+    <string name="pair_notif_no_port">Port d\'appairage pas encore trouvé : ouvre la fenêtre « Associer avec un code ».</string>
+    <string name="pair_notif_input">Code à 6 chiffres</string>
+    <string name="pair_notif_action">Saisir le code</string>
+    <string name="pair_notif_pairing">Appairage…</string>
+    <string name="pair_notif_pairing_text">Connexion au débogage sans fil.</string>
+    <string name="pair_notif_done">✅ Appairé</string>
+    <string name="pair_notif_done_text">Reviens dans notif shell et touche « Autoriser notif ».</string>
+    <string name="pair_notif_failed">Appairage échoué</string>
+    <string name="cancel">Annuler</string>
+</resources>

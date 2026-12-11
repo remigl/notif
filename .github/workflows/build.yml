@@ -49,8 +49,11 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk out/notif-debug.apk
           cp app/build/outputs/apk/release/app-release.apk out/notif-release.apk
           cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk out/notif-tests.apk
+          cp shell/build/outputs/apk/debug/shell-debug.apk out/notif-shell-debug.apk
+          cp shell/build/outputs/apk/release/shell-release.apk out/notif-shell-release.apk
+          cp shell/build/outputs/apk/androidTest/debug/shell-debug-androidTest.apk out/notif-shell-tests.apk
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
-          for f in out/notif-debug.apk out/notif-release.apk; do
+          for f in out/notif-debug.apk out/notif-release.apk out/notif-shell-debug.apk out/notif-shell-release.apk; do
             echo "== $f" | tee -a out/apk-info.txt
             $BT/aapt2 dump badging "$f" | grep -E "^package|application-label:|uses-permission|sdkVersion" | tee -a out/apk-info.txt
             $BT/apksigner verify --print-certs "$f" | grep -E "Signer #1 certificate (DN|SHA-256)" | tee -a out/apk-info.txt
@@ -118,7 +121,7 @@ jobs:
         if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" out/notif-debug.apk out/notif-release.apk --clobber -R "$GITHUB_REPOSITORY"
+        run: gh release upload "${{ github.event.release.tag_name }}" out/notif-debug.apk out/notif-release.apk out/notif-shell-debug.apk out/notif-shell-release.apk --clobber -R "$GITHUB_REPOSITORY"
 
       - name: Mettre les APK sur la branche builds
         if: github.event_name != 'release'
@@ -127,7 +130,7 @@ jobs:
           EMU: ${{ needs.emulator.result }}
         run: |
           mkdir pub
-          cp out/notif-debug.apk out/notif-release.apk out/apk-info.txt pub/
+          cp out/notif-debug.apk out/notif-release.apk out/notif-shell-debug.apk out/notif-shell-release.apk out/apk-info.txt pub/
           if [ -d report/logs ]; then cp -r report/logs pub/; fi
           if [ -f report/RAPPORT-TESTS.md ]; then cp report/RAPPORT-TESTS.md pub/; else echo "Rapport indisponible." > pub/RAPPORT-TESTS.md; fi
           RAW="https://github.com/$GITHUB_REPOSITORY/raw/builds"
@@ -139,6 +142,8 @@ jobs:
 
           - [notif-debug.apk]($RAW/notif-debug.apk)
           - [notif-release.apk]($RAW/notif-release.apk)
+          - [notif-shell-release.apk]($RAW/notif-shell-release.apk) — pour donner l'autorisation sans ordinateur
+          - [notif-shell-debug.apk]($RAW/notif-shell-debug.apk)
 
           Instructions : voir le README de la branche \`main\`.
           MD
