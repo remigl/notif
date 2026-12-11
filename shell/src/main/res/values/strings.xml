@@ -38,6 +38,7 @@
     <string name="run">Lancer</string>
     <string name="no_output">(aucune sortie)</string>
     <string name="error_prefix">Erreur :</string>
+    <string name="exit_code">(code de sortie %1$d)</string>
     <string name="copy">Copier</string>
     <string name="copied">Copié</string>
 

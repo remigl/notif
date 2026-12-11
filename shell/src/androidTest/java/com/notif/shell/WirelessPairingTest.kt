@@ -95,8 +95,13 @@ class WirelessPairingTest {
         assertTrue(Adb.isPaired(ctx))
 
         // 2. Connexion + commande shell
-        val id = Adb.exec(ctx, "id", connect.second)
-        report("adb shell id -> ${id.trim()}")
+        val idRes = Adb.run(ctx, "id", connect.second)
+        val id = idRes.output
+        report("adb shell id -> ${id.trim()} (code ${idRes.exitCode})")
+        assertEquals(0, idRes.exitCode)
+        val bad = Adb.run(ctx, "ls /dossier-inexistant", connect.second)
+        report("commande en erreur -> code ${bad.exitCode}")
+        assertTrue(bad.exitCode != null && bad.exitCode != 0)
         assertTrue("La commande ne tourne pas en tant que shell : $id", id.contains("uid=2000(shell)"))
 
         // 3. L'autorisation de notif, exactement comme le bouton « Autoriser notif »

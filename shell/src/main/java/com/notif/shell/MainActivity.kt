@@ -136,10 +136,14 @@ class MainActivity : AppCompatActivity() {
         busy(true)
         show("$ $cmd\n…")
         worker.execute {
-            val res = runCatching { Adb.exec(this, cmd) }
+            val res = runCatching { Adb.run(this, cmd) }
             runOnUiThread {
                 busy(false)
-                show("$ $cmd\n" + res.fold({ it.ifEmpty { getString(R.string.no_output) } },
+                show("$ $cmd\n" + res.fold(
+                    { r ->
+                        r.output.trimEnd().ifEmpty { getString(R.string.no_output) } +
+                            if (r.exitCode != null && r.exitCode != 0) "\n" + getString(R.string.exit_code, r.exitCode) else ""
+                    },
                     { "${getString(R.string.error_prefix)} ${it.message}" }))
                 refresh()
             }

@@ -77,16 +77,49 @@ object Adb {
         prefs(ctx).edit().putBoolean("paired", true).apply()
     }
 
-    /** Exécute une commande comme « adb shell » et renvoie sa sortie. */
-    fun exec(ctx: Context, command: String, port: Int? = null, timeoutSeconds: Long = 60): String {
+    data class ShellResult(val output: String, val exitCode: Int?)
+
+    private const val END = "__NOTIF_SHELL_FIN__"
+
+    /**
+     * Exécute une commande comme « adb shell ».
+     *
+     * libadb ne signale pas toujours la fin du flux quand la commande se termine juste après
+     * sa sortie (la lecture attendrait sans fin) : on ajoute donc un marqueur de fin portant
+     * le code de sortie, et on arrête de lire dès qu'il arrive.
+     */
+    fun run(ctx: Context, command: String, port: Int? = null, timeoutSeconds: Long = 60): ShellResult {
         connect(ctx, port)
         Log.i(TAG, "Exécution : $command")
         return limited(ctx, timeoutSeconds, "Commande") {
-            AdbManager.get(ctx).openStream("shell:$command").use { stream ->
-                stream.openInputStream().bufferedReader().readText()
+            val stream = AdbManager.get(ctx).openStream("shell:$command\necho $END\$?")
+            try {
+                val acc = java.io.ByteArrayOutputStream()
+                val buf = ByteArray(8192)
+                var text = ""
+                while (true) {
+                    val n = try { stream.read(buf, 0, buf.size) } catch (e: IOException) { -1 }
+                    if (n < 0) break
+                    acc.write(buf, 0, n)
+                    text = acc.toString("UTF-8")
+                    val i = text.lastIndexOf(END)
+                    if (i >= 0 && text.indexOf('\n', i) >= 0) break
+                }
+                val i = text.lastIndexOf(END)
+                if (i < 0) ShellResult(text, null)
+                else ShellResult(
+                    text.substring(0, i),
+                    text.substring(i + END.length).trim().takeWhile { it.isDigit() }.toIntOrNull()
+                )
+            } finally {
+                runCatching { stream.close() }
             }
         }
     }
+
+    /** Sortie seule de la commande. */
+    fun exec(ctx: Context, command: String, port: Int? = null, timeoutSeconds: Long = 60): String =
+        run(ctx, command, port, timeoutSeconds).output
 
     fun disconnect(ctx: Context) = runCatching { AdbManager.get(ctx).disconnect() }
 
@@ -100,10 +133,12 @@ object Adb {
     /** Accorde (ou retire) l'autorisation à notif puis vérifie le résultat réel. */
     fun setNotifPermission(ctx: Context, grant: Boolean, port: Int? = null): String {
         if (!isNotifInstalled(ctx)) throw IOException("L'app notif n'est pas installée")
-        val out = exec(ctx, if (grant) GRANT else REVOKE, port).trim()
+        val res = run(ctx, if (grant) GRANT else REVOKE, port)
+        val out = res.output.trim()
         val now = notifHasPermission(ctx)
         if (now != grant) {
-            throw IOException("La commande n'a pas pris effet" + if (out.isNotEmpty()) " : $out" else "")
+            throw IOException("La commande n'a pas pris effet (code ${res.exitCode})" +
+                if (out.isNotEmpty()) " : $out" else "")
         }
         return out
     }
