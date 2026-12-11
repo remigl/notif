@@ -30,7 +30,8 @@ object Adb {
             return f.get(seconds, TimeUnit.SECONDS)
         } catch (e: TimeoutException) {
             f.cancel(true)
-            disconnect(ctx)
+            // En arrière-plan : la connexion bloquée peut encore tenir le verrou du client.
+            pool.execute { disconnect(ctx) }
             Log.w(TAG, "$what : délai dépassé ($seconds s)")
             throw IOException("$what : pas de réponse après $seconds s")
         } catch (e: ExecutionException) {
