@@ -32,10 +32,19 @@ class BubbleTest {
     )
 
     private fun openFullscreen() {
-        val i = Intent(target, FullscreenTestActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-        target.startActivity(i)
-        assertTrue(device.wait(Until.hasObject(By.text(FullscreenTestActivity.TEXT)), 10_000))
+        // Juste après un démarrage, le système peut être lent ou afficher une fenêtre : on réessaie.
+        repeat(3) { attempt ->
+            device.wakeUp()
+            val i = Intent(target, FullscreenTestActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            target.startActivity(i)
+            if (device.wait(Until.hasObject(By.text(FullscreenTestActivity.TEXT)), 15_000)) return
+            report("écran de test absent (essai ${attempt + 1}), nouvel essai")
+            device.pressBack()
+            device.pressHome()
+            SystemClock.sleep(3_000)
+        }
+        throw AssertionError("L'écran de test plein écran ne s'est pas ouvert")
     }
 
     private fun bubbleShown(timeoutMs: Long = 8_000): Boolean {

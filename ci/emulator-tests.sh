@@ -41,6 +41,8 @@ run_test() {
     if adb logcat -d -s NotifTest:I 2>/dev/null | grep -q "IGNORÉ ${1%%#*}"; then skip "$2 — ignoré (voir journal)"; else ok "$2"; fi
   else
     ko "$2 — voir logs/$(basename "$log")"
+    local shot=$(basename "$log" .txt).png
+    sh_ screencap -p /sdcard/echec.png; adb pull /sdcard/echec.png "$OUT/logs/$shot" >/dev/null 2>&1
   fi
 }
 
