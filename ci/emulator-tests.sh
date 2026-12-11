@@ -20,8 +20,16 @@ wait_boot() {
     [ "$(sh_ getprop sys.boot_completed)" = "1" ] && break; sleep 3
   done
   sleep 20   # laisse SystemUI et les receivers BOOT_COMPLETED finir
+  sh_ svc power stayon true >/dev/null 2>&1
+  sh_ settings put system screen_off_timeout 2147483647 >/dev/null 2>&1
+  awake
+}
+
+awake() {
+  sh_ input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
   sh_ input keyevent 82 >/dev/null 2>&1   # déverrouille (pas de code sur l'émulateur)
   sh_ wm dismiss-keyguard >/dev/null 2>&1
+  sleep 1
 }
 
 # $1 = Classe#méthode, $2 = description
@@ -80,6 +88,7 @@ for t in permissionAccordee:"Autorisation vue par l'app" \
 done
 
 # Test visuel : le message apparaît-il vraiment ?
+awake
 run_test "BubbleTest#leMessageSuitLInterrupteur" "Message à l'écran : visible en ON, absent en OFF"
 dump_logcat avant-redemarrage
 
@@ -100,20 +109,37 @@ diag "après préparation"
 sh_ am start -W -n $PKG/.MainActivity >/dev/null 2>&1   # sort l'app de l'état « arrêté »
 sleep 3
 sh_ input keyevent 3
-sh_ settings delete secure immersive_mode_confirmations   # simule un réglage perdu
-diag "juste avant adb reboot"
-echo "Avant redémarrage, réglage effacé exprès : \`$(sh_ settings get secure immersive_mode_confirmations)\`" >> $R
+
+# 5a. Redémarrage normal : le réglage OFF doit simplement être conservé.
+diag "avant redémarrage 1"
 adb reboot
 wait_boot
-diag "après redémarrage"
-adb logcat -d > $OUT/logs/logcat-complet-apres-boot.txt 2>&1
+diag "après redémarrage 1"
 V=$(sh_ settings get secure immersive_mode_confirmations)
-echo "Après redémarrage : \`$V\`" >> $R
-if [ "$V" = "confirmed" ]; then ok "5. Après redémarrage, l'app a remis OFF toute seule"; else ko "5. Après redémarrage, valeur = $V"; fi
-adb logcat -d -s notif:I > $OUT/logs/logcat-boot.txt 2>&1
-run_test "RebootScenario#apresRedemarrage" "5. Choix toujours enregistré après redémarrage"
+echo "Après redémarrage normal : \`$V\`" >> $R
+if [ "$V" = "confirmed" ]; then ok "5. Après redémarrage, le réglage OFF est conservé"; else ko "5. Après redémarrage, valeur = $V"; fi
+run_test "RebootScenario#apresRedemarrage" "5. Choix toujours enregistré dans l'app après redémarrage"
+awake
 run_test "BubbleTest#apresRedemarragePasDeMessage" "5. Après redémarrage, plein écran sans message"
 dump_logcat apres-redemarrage
+
+# 5b. Réglage perdu (ex. remise à zéro par le système) : le receiver doit le remettre.
+sh_ settings delete secure immersive_mode_confirmations
+echo "Réglage effacé exprès avant le 2e redémarrage : \`$(sh_ settings get secure immersive_mode_confirmations)\`" >> $R
+adb reboot
+wait_boot
+T=0; V=null
+while [ $T -lt 180 ]; do
+  V=$(sh_ settings get secure immersive_mode_confirmations)
+  [ "$V" = "confirmed" ] && break
+  sleep 5; T=$((T+5))
+done
+diag "après redémarrage 2"
+adb logcat -d > $OUT/logs/logcat-complet-apres-boot2.txt 2>&1
+adb logcat -d -s notif:I > $OUT/logs/logcat-boot.txt 2>&1
+if [ "$V" = "confirmed" ]; then ok "5. Réglage perdu : remis à OFF par l'app ~$((T+20)) s après la fin du démarrage"
+else ko "5. Réglage perdu : pas remis après 3 min (valeur = $V)"; fi
+
 
 {
   echo
